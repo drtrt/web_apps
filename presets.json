@@ -1,0 +1,42 @@
+{
+  "workout_preset_1": [
+    "Hip circles",
+    "Chair squat",
+    "Side steps",
+    "Clam shells left",
+    "Clam shells right",
+    "Glute bridge",
+    "Wall sit",
+    "Step up and down left",
+    "Step up and down right",
+    "Calf raises"
+  ],
+  "workout_preset_2": [
+    "Overhead press",
+    "Band row",
+    "Knee push up",
+    "Crunches",
+    "Tricep dip",
+    "Squats",
+    "Bicep curl",
+    "Dead bug",
+    "Side plank left",
+    "Side plank right",
+    "Bird dog"
+  ],
+  "workout_preset_3": [
+    "Prone press up",
+    "Cat cow",
+    "Crunches",
+    "Glute bridge",
+    "Toe taps",
+    "Childs pose",
+    "Knee pull ",
+    "Hamstring band left",
+    "Hamstring band right",
+    "Figure four left",
+    "Figure four right",
+    "Lying twist left",
+    "Lying twist right"
+  ]
+}

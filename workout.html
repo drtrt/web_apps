@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Workout Timer</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+<style>
+:root {
+  --bg: #0f172a;
+  --panel-work: #020617;
+  --panel-rest: #16a34a;
+  --text: #f8fafc;
+  --accent: #22c55e;
+  --pause: #facc15;
+  --danger: #ef4444;
+  --next: #38bdf8;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tabs { display:flex; gap:8px; margin-bottom:12px; }
+.tab { padding:10px 16px; border-radius:12px; background:#020617; cursor:pointer; font-weight:600; }
+.tab.active { background:var(--accent); color:black; }
+
+textarea {
+  width:100%; max-width:500px;
+  font-size:1rem; padding:12px;
+  border-radius:12px; border:none;
+  margin-bottom:12px; resize:none;
+}
+
+#saveStatus {
+  width:100%; max-width:500px;
+  min-height:1em;
+  margin:-6px 0 8px;
+  font-size:0.75rem;
+  color:#64748b;
+  text-align:right;
+}
+
+/* ── STAY AWAKE BUTTON ── */
+#stayAwakeBtn {
+  width: 100%;
+  max-width: 500px;
+  padding: 21px;
+  border-radius: 14px;
+  border: 2px solid #334155;
+  background: #1e293b;
+  color: #64748b;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 12px;
+  user-select: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+#stayAwakeBtn.tapped {
+  background: #14532d;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+#stayAwakeBtn.nudge {
+  background: #3b0764;
+  color: #e9d5ff;
+  border-color: #a855f7;
+  animation: pulse 0.6s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  from { opacity: 1; }
+  to   { opacity: 0.6; }
+}
+
+.controls { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-bottom:12px; }
+
+button {
+  font-size:1.1rem;
+  padding:14px 22px;
+  border-radius:14px;
+  border:none;
+  font-weight:600;
+  min-width:110px;
+}
+
+#startBtn { background:var(--accent); }
+#pauseBtn { background:var(--pause); }
+#stopBtn { background:var(--danger); color:white; }
+
+button:disabled { opacity:0.4; }
+
+.panel {
+  width:100%; max-width:500px;
+  border-radius:20px;
+  padding:16px;
+  text-align:center;
+}
+
+.panel.work { background:var(--panel-work); }
+.panel.rest { background:var(--panel-rest); }
+
+#exerciseName { font-size:1.6rem; font-weight:700; margin-bottom:6px; }
+#timer { font-size:clamp(5rem,20vw,8rem); font-weight:800; }
+
+ul { list-style:none; padding:0; margin-top:12px; width:100%; max-width:500px; }
+li { padding:8px 12px; border-radius:10px; margin-bottom:6px; background:#020617; opacity:0.8; }
+li.next { background:var(--next); color:black; font-weight:700; }
+
+#stayAwakeBtn[hidden] { display: none; }
+
+/* ── LARGER TEXT BOX (before Start) ──
+   The page fills one screen. The text box is wider and grows to fill
+   the space left above the buttons and timer. */
+body { height:100vh; height:100dvh; }
+body > * { flex-shrink:0; }
+textarea, #saveStatus { max-width:900px; }
+textarea { flex:1 1 auto; min-height:8em; }
+.panel { max-width:900px; }
+
+/* ── WORKOUT MODE ──
+   While a workout runs: hide the preset tabs and editor, show the
+   exercise list with the current one highlighted, and enlarge the timer. */
+.wlist { display:none; }
+body.running .tabs,
+body.running textarea,
+body.running #saveStatus { display:none; }
+/* The page fills exactly one screen. The list grows to fit every
+   exercise, and only shrinks (scrolling inside) if the screen runs out. */
+body.running { height:100vh; height:100dvh; overflow:hidden; }
+body.running > * { flex-shrink:0; }
+body.running .wlist {
+  display:block;
+  list-style:none;
+  width:100%; max-width:900px;
+  flex:0 1 auto; min-height:4.5em; overflow-y:auto;
+  margin:0 0 12px; padding:6px;
+  background:#fff; color:#0f172a;
+  border-radius:12px;
+}
+body.running .wlist li {
+  background:none; opacity:1;
+  margin:0; padding:5px 10px;
+  border-radius:8px;
+  font-size:1.05rem;
+}
+body.running .wlist li.done { color:#94a3b8; }
+body.running .wlist li.current { background:var(--next); color:#000; font-weight:700; }
+body.running .panel,
+body.running #stayAwakeBtn { max-width:900px; }
+body.running #exerciseName { font-size:clamp(1.8rem,5vh,3rem); }
+body.running #timer { font-size:clamp(6rem,30vh,17rem); line-height:1; }
+
+/* ── BIG CONTROLS (Nov 2026 mockup, option A) ──
+   Before Start: text box on top, one full-width Start button below.
+   During a workout: left column = exercise list + Stop,
+   right column = timer + Pause/Resume. */
+body:not(.running) #pauseBtn,
+body:not(.running) #skipBtn,
+body:not(.running) #stopBtn,
+body:not(.running) #timerPanel { display:none; }
+body:not(.running) .controls { width:100%; max-width:900px; margin-bottom:0; }
+body:not(.running) #startBtn {
+  width:100%; height:150px;
+  font-size:3rem; font-weight:800; border-radius:24px;
+}
+body.running {
+  display:grid;
+  grid-template-columns: 300px minmax(0,1fr) minmax(0,2fr);
+  grid-template-rows: minmax(0,1fr) clamp(110px,20vh,170px);
+  grid-template-areas: "list timer timer" "stop skip pause";
+  column-gap:40px; row-gap:16px;
+  align-items:stretch; justify-items:stretch;
+}
+body.running .controls { display:contents; }
+body.running #startBtn { display:none; }
+/* Keep-awake fallback floats over the top, only when it's needed */
+body.running #stayAwakeBtn {
+  position:fixed; top:16px; left:50%; transform:translateX(-50%);
+  width:auto; max-width:none; margin:0; z-index:10;
+}
+body.running .wlist { grid-area:list; max-width:none; margin:0; min-height:0; height:100%; align-self:stretch; }
+body.running .panel {
+  grid-area:timer; max-width:none; min-height:0; height:100%; align-self:stretch;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border-radius:24px;
+}
+body.running #stopBtn, body.running #pauseBtn, body.running #skipBtn {
+  width:100%; height:100%; min-width:0; border-radius:24px; font-weight:800;
+}
+/* Skip (fast forward) to the next step */
+#skipBtn { background:var(--next); color:#0f172a; }
+body.running #skipBtn { grid-area:skip; font-size:2.5rem; }
+/* Tap an exercise in the list to jump to it (starts with the 10 s rest) */
+body.running .wlist li { cursor:pointer; }
+body.running #stopBtn { grid-area:stop; font-size:2.5rem; }
+body.running #pauseBtn { grid-area:pause; font-size:3.25rem; color:#0f172a; }
+#pauseBtn.resume { background:var(--accent); }
+body.running #timer { font-size:clamp(6rem,42vh,20rem); }
+</style>
+</head>
+
+<body>
+
+<div class="tabs">
+  <div class="tab active" data-index="0">Preset 1</div>
+  <div class="tab" data-index="1">Preset 2</div>
+  <div class="tab" data-index="2">Preset 3</div>
+</div>
+
+<textarea id="exerciseInput" rows="10" placeholder="One exercise per line"></textarea>
+<ol id="workoutList" class="wlist"></ol>
+<div id="saveStatus"></div>
+
+<button id="stayAwakeBtn" hidden>👆 Tap to keep screen on</button>
+
+<div class="controls">
+  <button id="startBtn">Start</button>
+  <button id="pauseBtn" disabled>Pause</button>
+  <button id="skipBtn" disabled>Skip ⏭</button>
+  <button id="stopBtn" disabled>Stop</button>
+</div>
+
+<div id="timerPanel" class="panel rest">
+  <div id="exerciseName">GET READY</div>
+  <div id="timer">10</div>
+</div>
+
+
+<script>
+const WORK_TIME = 30;
+const REST_TIME = 10;
+const STORAGE_KEYS = ["workout_preset_1","workout_preset_2","workout_preset_3"];
+
+let exercises=[], index=0, phase="rest", paused=false;
+let endTime=0, remainingTime=0, interval=null, lastSecondsLeft=null;
+let countdownPlayed=new Set(), currentPreset=0;
+
+const input = document.getElementById("exerciseInput");
+const timerEl = document.getElementById("timer");
+const nameEl = document.getElementById("exerciseName");
+const panelEl = document.getElementById("timerPanel");
+const listEl = document.getElementById("workoutList");
+const tabs = document.querySelectorAll(".tab");
+const stayAwakeBtn = document.getElementById("stayAwakeBtn");
+
+const startBtn = document.getElementById("startBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const skipBtn = document.getElementById("skipBtn");
+const stopBtn = document.getElementById("stopBtn");
+
+// PRESET STORAGE: saved on the Pi (source of truth), mirrored in localStorage as a backup.
+// On GitHub Pages there is no server: presets come read-only from presets.json next to this page.
+const ON_GITHUB = location.hostname.endsWith("github.io");
+const API = ON_GITHUB ? "presets.json" : "api/presets";
+const GH_LAST_KEY = "workout_gh_last";  // last presets.json seen, so local edits survive until the file changes
+const statusEl = document.getElementById("saveStatus");
+let store = {};
+let pushTimer = null;
+
+STORAGE_KEYS.forEach(k=>{
+  const v = localStorage.getItem(k);
+  if(v!==null) store[k]=v;
+});
+
+function setStatus(msg){ statusEl.textContent = msg; }
+
+function pushToServer(){
+  fetch(API,{
+    method:"PUT",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(store)
+  }).then(r=>{
+    setStatus(r.ok ? "Saved to Pi ✓" : "Pi save failed - saved on this iPad only");
+  }).catch(()=>setStatus("Pi unreachable - saved on this iPad only"));
+}
+
+function schedulePush(){
+  if(ON_GITHUB){ setStatus("Saved on this device only. Edit presets.json on GitHub to share."); return; }
+  setStatus("Saving...");
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(pushToServer,500);
+}
+
+function syncFromGitHub(){
+  fetch(API,{cache:"no-store"})
+    .then(r=>r.ok ? r.json() : Promise.reject())
+    .then(data=>{
+      const text = JSON.stringify(data);
+      if(text===localStorage.getItem(GH_LAST_KEY)){ setStatus("Using presets from GitHub ✓"); return; }
+      STORAGE_KEYS.forEach(k=>{
+        let v = data[k];
+        if(Array.isArray(v)) v = v.join("\n");   // allow one line per exercise in presets.json
+        if(typeof v==="string"){ store[k]=v; localStorage.setItem(k,v); }
+      });
+      localStorage.setItem(GH_LAST_KEY,text);
+      loadPreset(currentPreset);
+      setStatus("Loaded presets from GitHub ✓");
+    })
+    .catch(()=>setStatus("Couldn't load presets.json - using this device's saved copy"));
+}
+
+function syncFromServer(){
+  if(ON_GITHUB) return syncFromGitHub();
+  fetch(API,{cache:"no-store"})
+    .then(r=>r.ok ? r.json() : Promise.reject())
+    .then(data=>{
+      let localOnly = false;
+      STORAGE_KEYS.forEach(k=>{
+        if(typeof data[k]==="string"){
+          store[k]=data[k];
+          localStorage.setItem(k,data[k]);
+        } else if(store[k]){
+          localOnly = true;
+        }
+      });
+      loadPreset(currentPreset);
+      if(localOnly) pushToServer(); else setStatus("Synced with Pi ✓");
+    })
+    .catch(()=>setStatus("Pi unreachable - using this iPad's saved copy"));
+}
+
+function loadPreset(i){
+  currentPreset=i;
+  tabs.forEach(t=>t.classList.remove("active"));
+  tabs[i].classList.add("active");
+  input.value=store[STORAGE_KEYS[i]]||"";
+}
+tabs.forEach((t,i)=>t.onclick=()=>loadPreset(i));
+input.oninput=()=>{
+  const k=STORAGE_KEYS[currentPreset];
+  store[k]=input.value;
+  localStorage.setItem(k,input.value);
+  schedulePush();
+};
+loadPreset(0);
+syncFromServer();
+// Re-check the Pi when you come back to Safari (skipped during a workout)
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible" && !startBtn.disabled) syncFromServer();
+  // iOS drops the screen lock when you leave Safari; ask again if a workout is running
+  if(document.visibilityState==="visible" && startBtn.disabled && !wakeLock) startKeepAwake();
+  if(document.visibilityState==="visible" && startBtn.disabled && audioCtx && audioCtx.state!=="running") audioCtx.resume();
+});
+
+// STAY AWAKE
+let stayAwakeFlashTimer = null;
+let nudgeTimer = null;
+const NUDGE_DELAY = 60 * 1000;
+
+stayAwakeBtn.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  triggerStayAwake();
+});
+stayAwakeBtn.onclick = triggerStayAwake;
+
+function triggerStayAwake(){
+  if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  if(audioCtx){
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    g.gain.value = 0.001;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.01);
+  }
+  stayAwakeBtn.classList.remove("nudge");
+  stayAwakeBtn.classList.add("tapped");
+  clearTimeout(stayAwakeFlashTimer);
+  stayAwakeFlashTimer = setTimeout(() => stayAwakeBtn.classList.remove("tapped"), 600);
+  resetNudgeTimer();
+  // A tap is a fresh user gesture, so retry the screen lock if it was lost
+  if(startBtn.disabled && !wakeLock) startKeepAwake();
+}
+
+function resetNudgeTimer(){
+  clearTimeout(nudgeTimer);
+  nudgeTimer = setTimeout(() => {
+    if(wakeLock) return; // screen lock is on, no nudge needed
+    stayAwakeBtn.classList.remove("tapped");
+    stayAwakeBtn.classList.add("nudge");
+  }, NUDGE_DELAY);
+}
+
+function stopNudgeTimer(){
+  clearTimeout(nudgeTimer);
+  stayAwakeBtn.classList.remove("nudge", "tapped");
+}
+
+// AUDIO
+let audioCtx=null;
+function initAudio(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended") audioCtx.resume();
+}
+// Safari turns web audio off after a stretch of silence. During a workout,
+// play a constant inaudible tone so it never goes quiet.
+let silentTone=null;
+function startSilentTone(){
+  if(!audioCtx || silentTone) return;
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  g.gain.value=0.0001; // far below hearing
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  silentTone=o;
+}
+function stopSilentTone(){
+  if(silentTone){ try{ silentTone.stop(); }catch(e){} silentTone=null; }
+}
+function beep(freq,d=180){
+  if(!audioCtx) return;
+  // If Safari turned audio off anyway (e.g. after leaving Safari), wake it first
+  if(audioCtx.state!=="running") audioCtx.resume();
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.frequency.value=freq; g.gain.value=0.25;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime+d/1000);
+}
+const midBeep=()=>beep(800,200);
+const countdownBeep=()=>beep(650,150);
+const endBeep=()=>beep(300,400);
+
+// SPEECH
+let speechReady=false, voice=null;
+function initSpeech(){
+  if(!speechSynthesis) return;
+  const load=()=>{
+    const v=speechSynthesis.getVoices();
+    voice=v.find(x=>x.lang.startsWith("en"))||v[0];
+    speechReady=true;
+  };
+  load(); speechSynthesis.onvoiceschanged=load;
+}
+function speak(t){
+  if(!speechReady) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);
+  u.voice=voice;
+  setTimeout(()=>speechSynthesis.speak(u),50);
+}
+
+// KEEP AWAKE (Screen Wake Lock; needs HTTPS.)
+// The tap button is hidden while the lock is on. It only shows during a
+// workout if the lock fails or is lost.
+let wakeLock=null;
+function updateAwakeBtn(){
+  stayAwakeBtn.hidden = !startBtn.disabled || !!wakeLock;
+}
+async function startKeepAwake(){
+  if(wakeLock) return;
+  if(!("wakeLock" in navigator)){ updateAwakeBtn(); return; }
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    stayAwakeBtn.classList.remove("nudge");
+    wakeLock.addEventListener("release", () => {
+      wakeLock=null;
+      updateAwakeBtn();
+      if(startBtn.disabled) resetNudgeTimer(); // workout still running: nudge again
+    });
+  } catch(e){ wakeLock=null; }
+  updateAwakeBtn();
+}
+function stopKeepAwake(){
+  if(wakeLock){ const l=wakeLock; wakeLock=null; l.release().catch(()=>{}); }
+  stayAwakeBtn.hidden = true;
+}
+
+// UI
+let shownIndex=-1;
+function renderList(){
+  if(listEl.children.length!==exercises.length){
+    listEl.innerHTML="";
+    exercises.forEach(name=>{
+      const li=document.createElement("li");
+      li.textContent=name;
+      listEl.appendChild(li);
+    });
+    shownIndex=-1;
+  }
+  if(shownIndex===index) return; // nothing changed this tick
+  shownIndex=index;
+  [...listEl.children].forEach((li,i)=>{
+    li.className = i<index ? "done" : (i===index ? "current" : "");
+  });
+  // keep the highlighted line in view inside the box
+  const cur=listEl.children[index];
+  if(cur){
+    const top=cur.offsetTop-listEl.offsetTop, bottom=top+cur.offsetHeight;
+    if(top<listEl.scrollTop || bottom>listEl.scrollTop+listEl.clientHeight)
+      listEl.scrollTop=Math.max(0, top-listEl.clientHeight/2+cur.offsetHeight/2);
+  }
+}
+
+function updateUI(s){
+  timerEl.textContent=s;
+  panelEl.className="panel "+phase;
+  nameEl.textContent=phase==="work"?exercises[index]:"NEXT: "+(exercises[index]||"DONE");
+  renderList();
+}
+
+// TIMER
+function tick(){
+  if(paused) return;
+  const s=Math.max(0,Math.ceil((endTime-Date.now())/1000));
+
+  if(phase==="work"){
+    for(let x of [15,5,4,3,2,1]){
+      if(s===x && !countdownPlayed.has(x)){
+        x===15?midBeep():countdownBeep();
+        countdownPlayed.add(x);
+      }
+    }
+  } else {
+    for(let x of [3,2,1]){
+      if(s===x && !countdownPlayed.has(x)){
+        speak(String(x));
+        countdownPlayed.add(x);
+      }
+    }
+  }
+
+  if(s===0 && lastSecondsLeft!==0){
+    endBeep();
+    clearInterval(interval);
+    nextStep();
+    return; // startPhase (or stopWorkout) already updated the screen
+  }
+
+  lastSecondsLeft=s;
+  updateUI(s);
+}
+
+// Move to the next step: rest -> work, or work -> next exercise's rest.
+// Used when a phase ends and by the Skip button.
+function nextStep(){
+  if(phase==="rest"){
+    phase="work";
+    midBeep();
+    startPhase(WORK_TIME);
+  } else if(index<exercises.length-1){
+    index++;
+    phase="rest";
+    speak(exercises[index]);
+    startPhase(REST_TIME);
+  } else {
+    stopWorkout();
+  }
+}
+
+function startPhase(d){
+  countdownPlayed.clear();
+  lastSecondsLeft=null;
+  endTime=Date.now()+d*1000;
+  updateUI(d);
+  interval=setInterval(tick,100);
+}
+
+// CONTROLS
+function startWorkout(){
+  initAudio();
+  initSpeech();
+
+  exercises=input.value.split(/\r?\n/)
+    .map(e=>e.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,"").trim())
+    .filter(Boolean);
+  if(!exercises.length) return alert("Add at least one exercise");
+
+  index=0; phase="rest"; paused=false;
+
+  startBtn.disabled=true;
+  document.body.classList.add("running");
+  pauseBtn.disabled=false;
+  skipBtn.disabled=false;
+  stopBtn.disabled=false;
+  startKeepAwake();
+  startSilentTone();
+
+  speak(exercises[index]);
+  resetNudgeTimer();
+  startPhase(REST_TIME);
+}
+
+function stopWorkout(){
+  clearInterval(interval);
+  stopKeepAwake();
+  stopSilentTone();
+  stopNudgeTimer();
+
+  startBtn.disabled=false;
+  document.body.classList.remove("running");
+  pauseBtn.disabled=true;
+  skipBtn.disabled=true;
+  stopBtn.disabled=true;
+  paused=false;
+  pauseBtn.textContent="Pause";
+  pauseBtn.classList.remove("resume");
+
+  panelEl.className="panel rest";
+  nameEl.textContent="READY";
+  timerEl.textContent=REST_TIME;
+  listEl.innerHTML="";
+}
+
+function pauseWorkout(){
+  // This tap is a user gesture, so Safari will let it turn audio back on
+  initAudio();
+  startSilentTone();
+  paused=!paused;
+  pauseBtn.textContent=paused?"Resume":"Pause";
+  pauseBtn.classList.toggle("resume", paused);
+  if(paused){
+    remainingTime=endTime-Date.now();
+  } else {
+    endTime=Date.now()+remainingTime;
+  }
+}
+
+// SKIP AHEAD
+// Both actions are taps (user gestures), so wake audio, and clear any pause.
+function prepJump(){
+  initAudio();
+  startSilentTone();
+  clearInterval(interval);
+  if(paused){
+    paused=false;
+    pauseBtn.textContent="Pause";
+    pauseBtn.classList.remove("resume");
+  }
+}
+// Fast forward: ends the current rest or exercise now
+function skipStep(){
+  if(!startBtn.disabled) return;
+  prepJump();
+  nextStep();
+}
+// Tap an exercise in the list: jump to it, starting with the 10 s rest
+function jumpTo(i){
+  if(!startBtn.disabled || i<0 || i>=exercises.length) return;
+  prepJump();
+  index=i;
+  phase="rest";
+  speak(exercises[index]);
+  startPhase(REST_TIME);
+}
+listEl.addEventListener("click",(e)=>{
+  const li=e.target.closest("li");
+  if(li) jumpTo([...listEl.children].indexOf(li));
+});
+
+startBtn.onclick=startWorkout;
+pauseBtn.onclick=pauseWorkout;
+skipBtn.onclick=skipStep;
+stopBtn.onclick=stopWorkout;
+</script>
+
+</body>
+</html>
