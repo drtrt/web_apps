@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>World Time Dial</title>
+<meta name="claude:search" content="World Time Dial compares the time in several cities. Each city is a column and the hours run down the page. It opens on one hour ago to five hours ahead and scrolls to 24 hours ahead. Colors show day, twilight and night, with a green edge for shared hours. Similar to a world clock or meeting planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Familjen+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: one row per city, each with a 24-hour strip; the strips line up so one vertical line marks the same moment everywhere. */
+/* Layout idea: one column per city, hours run down the page. */
 :root{
   --bg:#f2f3f8; --panel:#ffffff; --ink:#141a2e; --muted:#5b6482; --line:#d8dce9; --hover:#e8ebf4;
   --accent:#d61f69; --accent-soft:rgba(214,31,105,.12); --good:#1f9d7a;
@@ -18,7 +19,7 @@
   --display:'Bricolage Grotesque',system-ui,sans-serif;
   --body:'Familjen Grotesk',system-ui,sans-serif;
   --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
-  --info:262px; --cw:36px; --rowh:64px;
+  --rowh:46px;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
@@ -51,43 +52,42 @@ button:disabled{opacity:.4;cursor:default}
 input[type=date],input[type=time],input[type=number],input[type=text],input:not([type]){background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:6px 8px;min-height:38px}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
-/* timeline */
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 0 12px 12px;position:relative}
-.tl{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-right:12px}
-.grid{position:relative;display:grid;grid-template-columns:var(--info) repeat(24,minmax(var(--cw),1fr));width:100%;min-width:max-content;row-gap:6px}
-.info{position:sticky;left:0;z-index:4;background:var(--panel);padding:4px 12px 4px 0;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;min-height:var(--rowh)}
-.info .top{display:flex;align-items:center;gap:8px;min-width:0}
-.cname{font-weight:700;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.tag{font-size:.7rem;font-weight:700;color:var(--ink);background:var(--hover);border:1px solid var(--line);border-radius:999px;padding:0 7px;flex:none}
-.info .bot{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
-.tin{font-family:var(--mono);font-weight:700;font-size:.95rem;padding:2px 6px;min-height:34px;height:34px;width:128px;max-width:100%;min-width:0;flex:0 1 128px;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block}
-.tin::-webkit-date-and-time-value{text-align:left;margin:0}
-.tin::-webkit-calendar-picker-indicator{margin-left:2px;padding:0}
-.info,.info .bot{overflow:hidden}
-.info .bot{padding:2px}
-.cmeta{font-size:.8rem;color:var(--muted);line-height:1.25}
+/* timeline: one column per city, one row per hour; the window opens on 1 hour ago to 5 hours ahead and scrolls to 24 hours ahead */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;position:relative}
+.tl{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.vgrid{--n:3;--gut:44px;--colw:112px;--rows:7;min-width:calc(var(--gut) + var(--n) * (var(--colw) + 4px) + 8px)}
+.hdr,.hrow{display:grid;grid-template-columns:var(--gut) repeat(var(--n),minmax(var(--colw),1fr));gap:4px}
+.hdr{padding-left:4px;margin-bottom:6px;align-items:stretch}
+.hcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 6px 8px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.hcard .top{display:flex;align-items:flex-start;gap:4px;min-width:0}
+.cname{font-weight:700;font-size:.88rem;line-height:1.15;flex:1;min-width:0;overflow-wrap:break-word;hyphens:manual}
+.hcard .more{margin:0 0 0 auto;flex:none;min-height:28px;width:30px;padding:0;border-radius:8px;font-size:1.1rem;line-height:1;font-weight:700;color:var(--muted)}
+.sub{display:flex;align-items:center;gap:4px;min-height:28px}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;color:var(--ink);background:var(--hover);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.hcard .tin{font-family:var(--mono);font-weight:700;font-size:.82rem;width:100%;min-width:0;height:34px;min-height:34px;padding:2px 3px;-webkit-appearance:none;appearance:none;display:block}
+.hcard .tin::-webkit-date-and-time-value{text-align:left;margin:0}
+.hcard .tin::-webkit-calendar-picker-indicator{display:none}
+.cmeta{font-size:.75rem;color:var(--muted);line-height:1.25}
 .cmeta b{display:block;font-weight:500}
-.cell{height:var(--rowh);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;cursor:pointer;border-left:1px solid rgba(255,255,255,.35);user-select:none;-webkit-user-select:none;position:relative}
+.win{position:relative;height:calc(var(--rows) * var(--rowh) + 6 * 4px + 8px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:4px}
+.rows{display:grid;gap:4px}
+.hrow{cursor:pointer;border-radius:8px;position:relative}
+.hrow.sel{outline:2.5px solid var(--accent);outline-offset:1px;z-index:1}
+.gcell{display:flex;align-items:center;justify-content:center;font-size:.75rem;color:var(--muted);border-right:3px solid transparent;border-radius:3px;user-select:none;-webkit-user-select:none}
+.gcell.ok{border-right-color:var(--good)}
+.cell{height:var(--rowh);display:flex;align-items:center;justify-content:center;gap:5px;border-radius:7px;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
 .cell.day{background:var(--day);color:var(--day-ink)}
 .cell.tw{background:var(--tw);color:var(--tw-ink)}
 .cell.night{background:var(--night);color:var(--night-ink)}
-.cell.first{border-radius:10px 0 0 10px;border-left:0}
-.cell.last{border-radius:0 10px 10px 0}
-.cell.mid{box-shadow:inset 5px 0 0 var(--panel);padding-left:5px}
-.cell.mid .d,.cell.first.daystart .d{background:#fff;color:#141a2e;border-radius:4px;padding:1px 4px;margin-bottom:1px}
-.cell .h{font-weight:700;font-size:1.05rem;font-variant-numeric:tabular-nums}
-.cell .s{font-size:.62rem;font-weight:600;opacity:.85;min-height:.75rem;letter-spacing:.02em}
-.cell .d{font-size:.6rem;font-weight:700;text-transform:uppercase;min-height:.72rem;letter-spacing:.04em}
-.sharedlab{position:sticky;left:0;z-index:4;background:var(--panel);font-size:.75rem;color:var(--muted);display:flex;align-items:center;padding-right:12px}
-.sharedbar{grid-column:2 / span 24;position:relative;height:10px;align-self:center;background:var(--hover);border-radius:999px;overflow:hidden}
-.sharedbar i{position:absolute;top:0;bottom:0;background:var(--good)}
-.marker{position:absolute;top:0;bottom:0;width:0;z-index:3;pointer-events:none}
-.marker::before{content:"";position:absolute;top:14px;bottom:0;left:-1.5px;width:3px;box-shadow:0 0 0 1.5px var(--panel);background:var(--accent);border-radius:2px}
-.marker .band{display:none;position:absolute;top:14px;bottom:0;left:calc(var(--cw) * -0.5);width:var(--cw);background:none;border:2.5px solid var(--accent);border-radius:8px}
-.handle{position:absolute;top:-2px;left:-30px;width:60px;height:20px;border-radius:999px;background:var(--accent);color:#fff;font:700 .72rem/20px var(--mono);text-align:center;pointer-events:auto;cursor:ew-resize;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted);padding:10px 12px 0 0}
+.cell.mid{box-shadow:inset 0 4px 0 var(--panel)}
+.cell .h{font-weight:700;font-size:1.05rem}
+.cell .s{font-size:.8rem;font-weight:600;opacity:.85}
+.cell .d{order:3;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#fff;color:#141a2e;border-radius:4px;padding:1px 5px}
+.cell .d:empty{display:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted);padding:10px 0 0}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend b{display:inline-block;width:14px;height:14px;border-radius:4px}
+
 
 /* lower panels */
 .lower{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
@@ -95,6 +95,14 @@ input[type=date],input[type=time],input[type=number],input[type=text],input:not(
 .add{display:flex;gap:8px}
 .add input{flex:1;min-width:0}
 .msg{min-height:1.2em;margin:6px 0 4px;font-size:.85rem;color:var(--accent)}
+.msg.ok{color:var(--good);font-weight:600}
+.sugg{display:flex;flex-direction:column;margin-top:6px;max-height:248px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.sugg[hidden]{display:none}
+.sugg button{border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;padding:9px 12px;min-height:44px;font-weight:500;border-radius:0}
+.sugg button:last-child{border-bottom:0}
+.sugg button:hover{background:var(--hover)}
+@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.hcard.flash{animation:flash 2.2s ease-out}
 .more{margin-left:auto;flex:none;min-height:30px;width:34px;padding:0;border-radius:8px;font-size:1.1rem;line-height:1;font-weight:700;color:var(--muted)}
 .menu{position:fixed;z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;min-width:190px;box-shadow:0 8px 28px rgba(10,15,40,.22)}
 .menu[hidden]{display:none}
@@ -110,21 +118,15 @@ input[type=date],input[type=time],input[type=number],input[type=text],input:not(
 
 @media (max-width:860px){ .lower{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:600px){
-  :root{--info:142px;--cw:40px;--rowh:96px}
+  :root{--rowh:52px}
+  .vgrid{--gut:34px;--colw:84px}
+  .hcard{padding:5px 4px 6px}
+  .cell .h{font-size:1rem}
   .wrap{padding-top:max(14px,env(safe-area-inset-top))}
   header{margin-bottom:12px}
   .controls{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
   .controls button{min-height:44px;padding:6px 4px}
-  .card{padding:10px 0 10px 10px;border-radius:14px}
-  .info{padding-right:8px}
-  .info .bot{flex-direction:column;align-items:flex-start;gap:2px}
-  .tin{font-size:.9rem;width:100%;flex:none;padding:2px 4px}
-  .info .top{flex-wrap:wrap;gap:2px 6px}
-  .cname{white-space:normal;line-height:1.15}
-  .cmeta b{display:inline}
-  .cmeta b+b::before{content:'\00a0\00b7\00a0'}
-  .more{min-height:34px}
-  .cname{font-size:.98rem}
+  .card{padding:10px;border-radius:14px}
   .shared input{min-height:42px}
   .add input,.add button{min-height:44px}
 }
@@ -145,7 +147,12 @@ input[type=date],input[type=time],input[type=number],input[type=text],input:not(
 
   <section class="card" aria-label="Time zone timeline">
     <div class="tl" id="tl">
-      <div class="grid" id="grid"></div>
+      <div class="vgrid" id="vgrid">
+        <div class="hdr" id="hdr"></div>
+        <div class="win" id="win" aria-label="Hourly times. Scroll to see the next 24 hours.">
+          <div class="rows" id="rows"></div>
+        </div>
+      </div>
     </div>
     <div class="legend">
       <span><b style="background:var(--day)"></b>Daylight</span>
@@ -159,10 +166,10 @@ input[type=date],input[type=time],input[type=number],input[type=text],input:not(
     <section class="panel">
       <h2>Add a city</h2>
       <form class="add" id="addform" autocomplete="off">
-        <input id="addcity" list="citylist" placeholder="Add a city" aria-label="Add a city">
+        <input id="addcity" placeholder="Add a city (max 3)" aria-label="Add a city">
         <button type="submit">Add</button>
       </form>
-      <datalist id="citylist"></datalist>
+      <div class="sugg" id="sugg" role="listbox" aria-label="City suggestions" hidden></div>
       <p class="msg" id="msg" aria-live="polite"></p>
     </section>
     <section class="panel shared">
@@ -181,13 +188,13 @@ input[type=date],input[type=time],input[type=number],input[type=text],input:not(
   <section class="howto" aria-labelledby="howto-h">
     <h2 id="howto-h">How to use</h2>
     <ul>
-      <li><b>Type a time</b> in any city's row. Every other row moves to that same moment.</li>
-      <li><b>Tap an hour</b> in any strip to jump to it. On a computer you can also drag the pink marker or the strips.</li>
-      <li>The strips scroll sideways. The pink line marks the chosen moment in every city.</li>
+      <li><b>Type a time</b> in any city's box. Every other column moves to that same moment.</li>
+      <li><b>Tap a row</b> to jump to that hour. The pink outline marks the chosen hour in every column.</li>
+      <li>The window opens on 1 hour ago to 5 hours ahead. <b>Scroll down</b> inside it to see the next 24 hours.</li>
       <li>Step an hour at a time with <b>−1 h</b> and <b>+1 h</b>. <b>Now</b> goes back to the live time.</li>
-      <li>Your <b>home city</b> is the top row. Tap <b>⋯</b> next to a city to move it up or down, make it home, or remove it.</li>
-      <li>Hour cells are gold in daylight, lavender at twilight and navy at night. A white gap and a white weekday label mark the start of each new day.</li>
-      <li>The green bar shows hours when every city is within the shared-hours window.</li>
+      <li>Your <b>home city</b> is the first column. Tap <b>⋯</b> next to a city to make it home or remove it. The page shows up to 3 cities. Adding a fourth replaces the right-most city.</li>
+      <li>Cells are gold in daylight, lavender at twilight and navy at night. A white weekday label marks the start of each new day.</li>
+      <li>A green edge on the left shows hours when every city is within the shared-hours window.</li>
     </ul>
   </section>
 </div>
@@ -268,13 +275,14 @@ function inEv(t,e){
 }
 function statusAt(t,s){return inEv(t,s.day)?'day':inEv(t,s.tw)?'tw':'night'}
 
+var MAXC=3;
 var state={cities:['San Francisco','Taipei','New York'],instant:Date.now(),live:true,fmt24:true,ws:8,we:21};
 try{
   var sv=JSON.parse(localStorage.getItem(KEY)||'null');
   if(sv&&Array.isArray(sv.cities)){
     var ok=[],seen={};
     sv.cities.forEach(function(n){var c=byName[String(n).toLowerCase()];if(c&&!seen[c.name]){seen[c.name]=1;ok.push(c.name)}});
-    if(ok.length)state.cities=ok;
+    if(ok.length)state.cities=ok.slice(0,MAXC);
     if(typeof sv.fmt24==='boolean')state.fmt24=sv.fmt24;
     if(Number.isInteger(sv.ws)&&sv.ws>=0&&sv.ws<=23)state.ws=sv.ws;
     if(Number.isInteger(sv.we)&&sv.we>=1&&sv.we<=24)state.we=sv.we;
@@ -301,55 +309,60 @@ var solarCache={};
 function sunFor(c,dayNum,off){var k=c.name+'|'+dayNum+'|'+off;return solarCache[k]||(solarCache[k]=solar(c,dayNum,off))}
 
 /* elements */
-var grid=document.getElementById('grid'), tl=document.getElementById('tl');
-var rowEls=[], marker, handle, sharedBar, startMs=0, lastStart=null;
+var tl=document.getElementById('tl'), vgrid=document.getElementById('vgrid'), hdr=document.getElementById('hdr'), win=document.getElementById('win'), rowsBox=document.getElementById('rows');
+var cols=[], hrows=[], NR=26, anchor=0, startMs=0, lastStart=null, prevSel=-1;
 
 function city(i){return byName[state.cities[i].toLowerCase()]}
-function homeStart(){var h=local(city(0),state.instant);return Math.round(state.instant-h.min*60000)}
+function hourStart(ms){var L=local(city(0),ms);return Math.round(ms-(L.min%60)*60000)}
+function reanchor(ms){anchor=hourStart(ms);lastStart=null}
+function selIndex(){return Math.max(0,Math.min(NR-1,Math.floor((state.instant-startMs)/HOUR)))}
+function syncSb(){hdr.style.paddingRight=(4+win.offsetWidth-win.clientWidth)+'px'}
 
 function buildGrid(){
-  grid.innerHTML=''; rowEls=[];
-  var lab=document.createElement('div'); lab.className='sharedlab'; lab.textContent='Shared hours'; grid.appendChild(lab);
-  sharedBar=document.createElement('div'); sharedBar.className='sharedbar'; grid.appendChild(sharedBar);
+  hdr.innerHTML=''; rowsBox.innerHTML=''; cols=[]; hrows=[]; prevSel=-1;
+  vgrid.style.setProperty('--n',state.cities.length);
+  hdr.appendChild(document.createElement('div'));
   state.cities.forEach(function(name,i){
     var c=city(i);
-    var info=document.createElement('div'); info.className='info';
-    info.innerHTML='<div class="top"><span class="cname"></span></div><div class="bot"><input type="time" class="tin" step="60"><span class="cmeta"></span></div>';
-    info.querySelector('.cname').textContent=name;
-    if(i===0){var t=document.createElement('span');t.className='tag';t.textContent='Home';info.querySelector('.top').appendChild(t)}
+    var card=document.createElement('div'); card.className='hcard';
+    card.innerHTML='<div class="top"><span class="cname"></span></div><div class="sub"></div><input type="time" class="tin" step="60"><span class="cmeta"></span>';
+    card.querySelector('.cname').textContent=name;
+    if(i===0){var t=document.createElement('span');t.className='tag';t.textContent='Home';card.querySelector('.sub').appendChild(t)}
     var more=document.createElement('button'); more.type='button'; more.className='more'; more.id='more-'+i; more.textContent='\u22ef';
     more.setAttribute('aria-label','Options for '+name); more.setAttribute('aria-haspopup','menu'); more.setAttribute('aria-expanded','false');
-    more.addEventListener('click',function(){openMenu(i,more)}); info.querySelector('.top').appendChild(more);
-    var tin=info.querySelector('.tin'); tin.id='t-'+i; tin.setAttribute('aria-label','Time in '+name);
+    more.addEventListener('click',function(){openMenu(i,more)}); card.querySelector('.sub').appendChild(more);
+    var tin=card.querySelector('.tin'); tin.id='t-'+i; tin.setAttribute('aria-label','Time in '+name);
     tin.addEventListener('input',function(){setCityTime(i,tin.value)});
-    grid.appendChild(info);
+    hdr.appendChild(card);
+    cols.push({c:c,tin:tin,meta:card.querySelector('.cmeta')});
+  });
+  for(var k=0;k<NR;k++){
+    var row=document.createElement('div'); row.className='hrow'; row.dataset.k=k;
+    var g=document.createElement('div'); g.className='gcell'; row.appendChild(g);
     var cells=[];
-    for(var k=0;k<24;k++){
-      var cell=document.createElement('div'); cell.className='cell'+(k===0?' first':'')+(k===23?' last':'');
-      cell.innerHTML='<span class="d"></span><span class="h"></span><span class="s"></span>';
-      cell.dataset.k=k;
-      grid.appendChild(cell); cells.push({el:cell,d:cell.firstChild,h:cell.children[1],s:cell.lastChild});
+    for(var j=0;j<cols.length;j++){
+      var cell=document.createElement('div'); cell.className='cell';
+      cell.innerHTML='<span class="h"></span><span class="s"></span><span class="d"></span>';
+      row.appendChild(cell); cells.push({el:cell,h:cell.children[0],s:cell.children[1],d:cell.children[2]});
     }
-    rowEls.push({c:c,tin:tin,meta:info.querySelector('.cmeta'),cells:cells});
-  });
-  marker=document.createElement('div'); marker.className='marker';
-  marker.innerHTML='<div class="band"></div><div class="handle" role="slider" tabindex="0" aria-label="Chosen time. Use the arrow keys to move it."></div>';
-  grid.appendChild(marker); handle=marker.querySelector('.handle');
-  handle.addEventListener('keydown',function(e){
-    var step=e.shiftKey?HOUR:15*60000;
-    if(e.key==='ArrowRight'||e.key==='ArrowUp')move(step); else if(e.key==='ArrowLeft'||e.key==='ArrowDown')move(-step); else return;
-    e.preventDefault();
-  });
+    rowsBox.appendChild(row); hrows.push({el:row,g:g,cells:cells,tag:null});
+  }
   lastStart=null;
 }
 
-function cellW(){return rowEls.length?rowEls[0].cells[0].el.getBoundingClientRect().width:38}
-function infoW(){var f=grid.querySelector('.info');return f?f.getBoundingClientRect().width:0}
+function sharedAt(ms){
+  var ws=state.ws, we=state.we;
+  for(var j=0;j<state.cities.length;j++){
+    var h=local(city(j),ms).min/60, inside=ws<we?(h>=ws&&h<we):(h>=ws||h<we);
+    if(!inside)return false;
+  }
+  return true;
+}
 
 function paint(){
-  startMs=homeStart();
-  var home=local(city(0),state.instant);
-  rowEls.forEach(function(r,i){
+  startMs=anchor-HOUR;
+  var home=local(city(0),state.instant), liveHour=hourStart(Date.now());
+  cols.forEach(function(r,i){
     var L=local(r.c,state.instant);
     var tv=pad(Math.floor(Math.round(L.min)%1440/60))+':'+pad(Math.round(L.min)%60);
     if(document.activeElement!==r.tin&&r.tin.value!==tv)r.tin.value=tv;
@@ -357,58 +370,67 @@ function paint(){
     r.meta.innerHTML=''; var b1=document.createElement('b'); b1.textContent=fmtDate(L.lt); r.meta.appendChild(b1);
     if(i>0){var b2=document.createElement('b'); b2.textContent=fmtDiff(L.off-home.off); r.meta.appendChild(b2);}
     r.meta.title=rel===0?'Same day as home':rel>0?'Day after home':'Day before home';
-    if(lastStart===startMs&&!r.dirty)return;
-    r.cells.forEach(function(cc,k){
-      var ms=startMs+k*HOUR, Lc=local(r.c,ms), mid=local(r.c,ms+HOUR/2);
-      var st=statusAt(mid.min/60,sunFor(r.c,mid.dayNum,mid.off));
-      var m=Math.round(Lc.min), h=Math.floor(m/60)%24, mm=m%60;
-      cc.el.className='cell '+st+(k===0?' first':'')+(k===23?' last':'')+(h===0&&k>0?' mid':'')+(h===0&&k===0?' daystart':'');
-      cc.h.textContent=state.fmt24?pad(h):String((h%12)||12);
-      cc.s.textContent=(mm?':'+pad(mm):'')+(state.fmt24?'':(mm?' ':'')+(h<12?'am':'pm'));
-      cc.d.textContent=h===0?WD[new Date(Lc.lt).getUTCDay()]:'';
-      cc.el.title=r.c.name+' '+fmtMin(m)+', '+fmtDate(Lc.lt);
-    });
   });
-  if(lastStart!==startMs){lastStart=startMs; drawShared()}
-  placeMarker();
-}
-function placeMarker(){
-  var frac=(state.instant-startMs)/DAY; frac=Math.max(0,Math.min(0.99999,frac));
-  var x=infoW()+frac*24*cellW();
-  marker.style.left=x+'px';
-  handle.textContent=state.live?'NOW':fmtMin(local(city(0),state.instant).min).replace(' am','a').replace(' pm','p');
-  handle.setAttribute('aria-valuetext',state.cities[0]+' '+fmtMin(local(city(0),state.instant).min));
+  if(lastStart!==startMs){
+    lastStart=startMs;
+    hrows.forEach(function(row,k){
+      var ms=startMs+k*HOUR;
+      row.cells.forEach(function(cc,j){
+        var c=cols[j].c, Lc=local(c,ms), mid=local(c,ms+HOUR/2);
+        var st=statusAt(mid.min/60,sunFor(c,mid.dayNum,mid.off));
+        var m=Math.round(Lc.min), h=Math.floor(m/60)%24, mm=m%60;
+        cc.el.className='cell '+st+(h===0?' mid':'');
+        cc.h.textContent=state.fmt24?pad(h):String((h%12)||12);
+        cc.s.textContent=(mm?':'+pad(mm):'')+(state.fmt24?'':(mm?' ':'')+(h<12?'am':'pm'));
+        cc.d.textContent=h===0?WD[new Date(Lc.lt).getUTCDay()]:'';
+        cc.el.title=c.name+' '+fmtMin(m)+', '+fmtDate(Lc.lt);
+      });
+      row.g.className='gcell'+(sharedAt(ms+HOUR/2)?' ok':'');
+      row.tag=null;
+    });
+    drawShared();
+  }
+  hrows.forEach(function(row,k){
+    var off=Math.round((startMs+k*HOUR-liveHour)/HOUR);
+    var t=off===0?'Now':(off>0?'+':'\u2212')+Math.abs(off)+'h';
+    if(row.tag!==t){row.tag=t;row.g.textContent=t}
+  });
+  var si=selIndex();
+  if(si!==prevSel){
+    if(prevSel>=0&&hrows[prevSel])hrows[prevSel].el.classList.remove('sel');
+    hrows[si].el.classList.add('sel'); prevSel=si;
+  }
 }
 function scrollToMarker(smooth){
-  if(tl.scrollWidth<=tl.clientWidth+2)return;
-  var x=parseFloat(marker.style.left)||0, iw=infoW(), vis=tl.clientWidth-iw;
-  var target=x-iw-vis/2;
-  if(x-iw<tl.scrollLeft+20||x-iw>tl.scrollLeft+vis-20||!smooth)tl.scrollTo({left:Math.max(0,target),behavior:smooth?'smooth':'auto'});
+  if(!hrows.length)return;
+  var el=hrows[selIndex()].el, top=el.offsetTop, bot=top+el.offsetHeight;
+  if(top<win.scrollTop+4||bot>win.scrollTop+win.clientHeight-4)
+    win.scrollTo({top:Math.max(0,top-(win.clientHeight-el.offsetHeight)/2),behavior:smooth?'smooth':'auto'});
 }
+
 
 /* shared hours */
 function drawShared(){
-  sharedBar.innerHTML=''; var runs=[], s=-1, ws=state.ws, we=state.we;
-  for(var k=0;k<=144;k++){
-    var good=false;
-    if(k<144){
-      good=true; var ms=startMs+k*600000+300000;
-      for(var j=0;j<state.cities.length;j++){
-        var h=local(city(j),ms).min/60, inside=ws<we?(h>=ws&&h<we):(h>=ws||h<we);
-        if(!inside){good=false;break}
-      }
-    }
+  var out=document.getElementById('shared'), runs=[], s=-1, tot=NR*6, today=local(city(0),Date.now()).dayNum;
+  for(var k=0;k<=tot;k++){
+    var good=k<tot&&sharedAt(startMs+k*600000+300000);
     if(good&&s<0)s=k; else if(!good&&s>=0){runs.push([s,k]);s=-1}
   }
-  runs.forEach(function(r){var b=document.createElement('i');b.style.left=(r[0]/144*100)+'%';b.style.width=((r[1]-r[0])/144*100)+'%';sharedBar.appendChild(b)});
-  var out=document.getElementById('shared');
-  if(!runs.length){out.textContent='No hour works for everyone on this day.';out.className='result none';return}
+  if(!runs.length){out.textContent='No hour works for everyone in this window.';out.className='result none';return}
   out.className='result';
-  out.textContent=runs.map(function(r){var a=local(city(0),startMs+r[0]*600000).min,b=local(city(0),startMs+r[1]*600000).min;return fmtMin(a)+' to '+fmtMin(b)}).join(', ')+' in '+state.cities[0];
+  function lab(ms,showDay){var L=local(city(0),ms);return (showDay?WD[new Date(L.lt).getUTCDay()]+' ':'')+fmtMin(L.min)}
+  out.textContent=runs.map(function(r){
+    var a=startMs+r[0]*600000, b=startMs+r[1]*600000, da=local(city(0),a).dayNum, db=local(city(0),b).dayNum;
+    return lab(a,da!==today)+' to '+lab(b,db!==da);
+  }).join(', ')+' in '+state.cities[0];
 }
 
 /* setting time */
-function setInstant(ms,keepLive){state.instant=ms;state.live=!!keepLive;paint()}
+function setInstant(ms,keepLive){
+  state.instant=ms; state.live=!!keepLive;
+  if(ms<startMs||ms>=startMs+NR*HOUR)reanchor(ms);
+  paint();
+}
 function move(d){setInstant(Math.round(state.instant/60000)*60000+d)}
 function setCityTime(i,v){
   var m=/^(\d{1,2}):(\d{2})/.exec(v||''); if(!m)return;
@@ -416,30 +438,13 @@ function setCityTime(i,v){
   for(var k=0;k<2;k++){var L=local(c,ms);ms+=(target-Math.round(L.min))*60000}
   setInstant(ms); scrollToMarker(true);
 }
-function xToInstant(clientX){
-  var r=grid.getBoundingClientRect(), x=clientX-r.left-infoW(), frac=x/(24*cellW());
-  frac=Math.max(0,Math.min(1-1/96,frac));
-  return startMs+Math.round(frac*96)*15*60000;
-}
-var drag=null, lastPT='';
-grid.addEventListener('pointerdown',function(e){
-  lastPT=e.pointerType;
-  var onHandle=e.target===handle, cell=e.target.closest&&e.target.closest('.cell');
-  if(!onHandle&&!(cell&&e.pointerType==='mouse'))return;
-  e.preventDefault(); drag={id:e.pointerId}; grid.setPointerCapture(e.pointerId);
-  setInstant(xToInstant(e.clientX));
-});
-grid.addEventListener('pointermove',function(e){if(drag&&drag.id===e.pointerId)setInstant(xToInstant(e.clientX))});
-function endDrag(){drag=null}
-grid.addEventListener('pointerup',endDrag); grid.addEventListener('pointercancel',endDrag);
-grid.addEventListener('click',function(e){
-  if(lastPT==='mouse')return;
-  var cell=e.target.closest&&e.target.closest('.cell'); if(!cell)return;
-  var k=+cell.dataset.k; setInstant(startMs+k*HOUR);
+rowsBox.addEventListener('click',function(e){
+  var row=e.target.closest&&e.target.closest('.hrow'); if(!row)return;
+  setInstant(startMs+(+row.dataset.k)*HOUR);
 });
 
 /* controls */
-document.getElementById('now').addEventListener('click',function(){setInstant(Date.now(),true);scrollToMarker(true)});
+document.getElementById('now').addEventListener('click',function(){var n=Date.now();state.instant=n;state.live=true;reanchor(n);paint();win.scrollTo({top:0,behavior:'smooth'})});
 document.getElementById('prevday').addEventListener('click',function(){move(-HOUR);scrollToMarker(true)});
 document.getElementById('nextday').addEventListener('click',function(){move(HOUR);scrollToMarker(true)});
 var fmtBtn=document.getElementById('fmt');
@@ -448,11 +453,7 @@ fmtBtn.addEventListener('click',function(){state.fmt24=!state.fmt24;fmtLabel();s
 fmtLabel();
 
 /* city list */
-function rebuild(){closeMenu();buildGrid();paint()}
-function moveCity(from,to){
-  if(from<1||to<1||to>=state.cities.length||from===to)return;
-  var n=state.cities.splice(from,1)[0]; state.cities.splice(to,0,n); save(); rebuild(); focusMore(to);
-}
+function rebuild(){closeMenu();reanchor(anchor);buildGrid();paint();syncSb()}
 function focusMore(i){var b=document.getElementById('more-'+i);if(b)b.focus()}
 var menu=document.createElement('div'); menu.className='menu'; menu.setAttribute('role','menu'); menu.hidden=true; document.body.appendChild(menu);
 var menuFor=-1;
@@ -463,8 +464,6 @@ function openMenu(i,btn){
   var n=state.cities.length, name=state.cities[i];
   function item(txt,fn,dis){var b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=txt;b.disabled=!!dis;b.addEventListener('click',function(){closeMenu();fn()});menu.appendChild(b);return b}
   if(i>0){
-    item('\u2191  Move up',function(){moveCity(i,i-1)},i<=1);
-    item('\u2193  Move down',function(){moveCity(i,i+1)},i>=n-1);
     item('\u2302  Make home',function(){var c=state.cities.splice(i,1)[0];state.cities.unshift(c);save();rebuild();focusMore(0)});
   }
   item('\u2715  Remove '+name,function(){state.cities.splice(i,1);save();rebuild();focusMore(Math.min(i,state.cities.length-1))},n<2);
@@ -479,27 +478,64 @@ document.addEventListener('pointerdown',function(e){if(!menu.hidden&&!menu.conta
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){var i=menuFor;closeMenu();focusMore(i)}});
 window.addEventListener('scroll',closeMenu,true);
 function addCity(text){
-  var msg=document.getElementById('msg'), q=String(text).trim().toLowerCase(), c=byName[q];
+  var msg=document.getElementById('msg'); msg.className='msg'; var q=String(text).trim().toLowerCase(), c=byName[q];
   if(!c&&q){var m=CITIES.filter(function(x){return x.name.toLowerCase().indexOf(q)===0});if(m.length===1)c=m[0]}
   if(!c){msg.textContent=q?'That city isn’t in the list. Try a nearby larger city.':'Type a city name.';return false}
   if(state.cities.indexOf(c.name)>=0){msg.textContent=c.name+' is already shown.';return false}
-  msg.textContent=''; state.cities.push(c.name); save(); rebuild(); return true;
+  var note;
+  if(state.cities.length>=MAXC){var gone=state.cities.pop(); note='Replaced '+gone+' with '+c.name+'.'}
+  else note='Added '+c.name+'.';
+  state.cities.push(c.name); save(); rebuild();
+  msg.className='msg ok'; msg.textContent=note;
+  var nc=hdr.children[state.cities.length]; if(nc){nc.classList.add('flash');setTimeout(function(){nc.classList.remove('flash')},2300)}
+  return true;
 }
-var dl=document.getElementById('citylist');
-CITIES.forEach(function(c){var o=document.createElement('option');o.value=c.name;dl.appendChild(o)});
-var addIn=document.getElementById('addcity');
-document.getElementById('addform').addEventListener('submit',function(e){e.preventDefault();if(addCity(addIn.value))addIn.value=''});
-addIn.addEventListener('change',function(){if(addIn.value&&byName[addIn.value.trim().toLowerCase()]&&addCity(addIn.value))addIn.value=''});
+var addIn=document.getElementById('addcity'), sg=document.getElementById('sugg'), msgEl=document.getElementById('msg');
+function matches(q){
+  q=q.trim().toLowerCase(); if(!q)return [];
+  var a=[],b=[];
+  CITIES.forEach(function(c){var n=c.name.toLowerCase(),k=n.indexOf(q);if(k===0)a.push(c);else if(k>0)b.push(c)});
+  return a.concat(b).slice(0,8);
+}
+function showSugg(){
+  var m=matches(addIn.value); sg.innerHTML='';
+  if(!m.length){sg.hidden=true;return}
+  m.forEach(function(c){
+    var b=document.createElement('button'); b.type='button'; b.setAttribute('role','option'); b.textContent=c.name;
+    b.addEventListener('click',function(){if(addCity(c.name)){addIn.value='';sg.hidden=true}});
+    sg.appendChild(b);
+  });
+  sg.hidden=false;
+  if(sg.scrollIntoView)sg.scrollIntoView({block:'nearest'});
+}
+addIn.addEventListener('input',function(){msgEl.className='msg';msgEl.textContent='';showSugg()});
+addIn.addEventListener('focus',showSugg);
+document.getElementById('addform').addEventListener('submit',function(e){
+  e.preventDefault();
+  var q=addIn.value.trim().toLowerCase(), m=matches(addIn.value);
+  var target=(!byName[q]&&m.length)?m[0].name:addIn.value;
+  if(addCity(target)){addIn.value='';sg.hidden=true}
+});
 
 var wsIn=document.getElementById('ws'), weIn=document.getElementById('we');
 wsIn.value=state.ws; weIn.value=state.we;
 function sharedChange(){var a=parseInt(wsIn.value,10),b=parseInt(weIn.value,10);if(a>=0&&a<=23)state.ws=a;if(b>=1&&b<=24)state.we=b;save();lastStart=null;paint()}
 wsIn.addEventListener('input',sharedChange); weIn.addEventListener('input',sharedChange);
 
-window.addEventListener('resize',function(){placeMarker()});
-setInterval(function(){if(state.live&&!drag){state.instant=Date.now();paint()}},1000);
-rebuild(); requestAnimationFrame(function(){placeMarker();scrollToMarker(false)});
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){placeMarker();scrollToMarker(false)});
+window.addEventListener('resize',syncSb);
+setInterval(function(){
+  if(!state.live)return;
+  state.instant=Date.now();
+  var hs=hourStart(state.instant);
+  if(hs!==anchor){
+    anchor=hs; lastStart=null;
+    if(win.scrollTop>0&&hrows.length>1)win.scrollTop=Math.max(0,win.scrollTop-(hrows[1].el.offsetTop-hrows[0].el.offsetTop));
+  }
+  paint();
+},1000);
+anchor=hourStart(Date.now());
+rebuild();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncSb);
 })();
 </script>
 </body>
