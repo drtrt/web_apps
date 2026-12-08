@@ -112,23 +112,34 @@ input[type=date],input[type=time],input[type=number],input[type=text],input:not(
 .shared input{width:68px;font-family:var(--mono)}
 .shared .result{font-family:var(--mono);font-size:.9rem;color:var(--good);font-weight:700;margin-top:10px}
 .shared .result.none{color:var(--muted)}
-.howto{margin-top:24px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);max-width:72ch}
-.howto ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
-.howto b{color:var(--ink);font-weight:600}
 
 @media (max-width:860px){ .lower{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:600px){
   :root{--rowh:52px}
-  .vgrid{--gut:34px;--colw:84px}
-  .hcard{padding:5px 4px 6px}
-  .cell .h{font-size:1rem}
-  .wrap{padding-top:max(14px,env(safe-area-inset-top))}
-  header{margin-bottom:12px}
-  .controls{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
-  .controls button{min-height:44px;padding:6px 4px}
-  .card{padding:10px;border-radius:14px}
+  .wrap{padding:max(12px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  header{margin-bottom:10px}
+  h1{font-size:1.5rem}
+  .controls{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:6px}
+  .controls button{min-height:44px;padding:6px 2px}
+  .card{padding:6px;border-radius:14px}
+  .vgrid{--gut:30px;--colw:0px}
+  .hdr,.hrow{gap:3px}
+  .win{padding:4px 3px}
+  .hcard{padding:4px 3px 5px;gap:2px;border-radius:8px}
+  .cname{font-size:.78rem}
+  .hcard .more{width:24px;min-height:24px;font-size:.95rem;border-radius:7px}
+  .sub{min-height:24px;gap:2px}
+  .tag{font-size:.6rem;padding:0 5px}
+  .hcard .tin{font-size:.7rem;height:30px;min-height:30px;padding:0 2px;letter-spacing:-.02em}
+  .cmeta{font-size:.66rem}
+  .gcell{font-size:.66rem}
+  .cell{gap:3px;border-radius:6px}
+  .cell .h{font-size:.95rem}
+  .cell .s{font-size:.7rem}
+  .cell .d{font-size:.56rem;padding:1px 3px}
   .shared input{min-height:42px}
   .add input,.add button{min-height:44px}
+  .panel{padding:14px}
 }
 @media (prefers-reduced-motion: reduce){ *{scroll-behavior:auto!important} }
 </style>
@@ -184,19 +195,6 @@ input[type=date],input[type=time],input[type=number],input[type=text],input:not(
       <div class="result" id="shared" aria-live="polite"></div>
     </section>
   </div>
-
-  <section class="howto" aria-labelledby="howto-h">
-    <h2 id="howto-h">How to use</h2>
-    <ul>
-      <li><b>Type a time</b> in any city's box. Every other column moves to that same moment.</li>
-      <li><b>Tap a row</b> to jump to that hour. The pink outline marks the chosen hour in every column.</li>
-      <li>The window opens on 1 hour ago to 5 hours ahead. <b>Scroll down</b> inside it to see the next 24 hours.</li>
-      <li>Step an hour at a time with <b>−1 h</b> and <b>+1 h</b>. <b>Now</b> goes back to the live time.</li>
-      <li>Your <b>home city</b> is the first column. Tap <b>⋯</b> next to a city to make it home or remove it. The page shows up to 3 cities. Adding a fourth replaces the right-most city.</li>
-      <li>Cells are gold in daylight, lavender at twilight and navy at night. A white weekday label marks the start of each new day.</li>
-      <li>A green edge on the left shows hours when every city is within the shared-hours window.</li>
-    </ul>
-  </section>
 </div>
 
 <script>
@@ -316,7 +314,7 @@ function city(i){return byName[state.cities[i].toLowerCase()]}
 function hourStart(ms){var L=local(city(0),ms);return Math.round(ms-(L.min%60)*60000)}
 function reanchor(ms){anchor=hourStart(ms);lastStart=null}
 function selIndex(){return Math.max(0,Math.min(NR-1,Math.floor((state.instant-startMs)/HOUR)))}
-function syncSb(){hdr.style.paddingRight=(4+win.offsetWidth-win.clientWidth)+'px'}
+function syncSb(){var pl=parseFloat(getComputedStyle(win).paddingLeft)||0;hdr.style.paddingLeft=pl+'px';hdr.style.paddingRight=(pl+win.offsetWidth-win.clientWidth)+'px'}
 
 function buildGrid(){
   hdr.innerHTML=''; rowsBox.innerHTML=''; cols=[]; hrows=[]; prevSel=-1;
