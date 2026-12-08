@@ -59,11 +59,11 @@ input[type=date],input[type=time],input[type=number],input[type=text],input:not(
 .hdr,.hrow{display:grid;grid-template-columns:var(--gut) repeat(var(--n),minmax(var(--colw),1fr));gap:4px}
 .hdr{padding-left:4px;margin-bottom:6px;align-items:stretch}
 .hcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 6px 8px;display:flex;flex-direction:column;gap:3px;min-width:0}
-.hcard .top{display:flex;align-items:flex-start;gap:4px;min-width:0}
-.cname{font-weight:700;font-size:.88rem;line-height:1.15;flex:1;min-width:0;overflow-wrap:break-word;hyphens:manual}
-.hcard .more{margin:0 0 0 auto;flex:none;min-height:28px;width:30px;padding:0;border-radius:8px;font-size:1.1rem;line-height:1;font-weight:700;color:var(--muted)}
-.sub{display:flex;align-items:center;gap:4px;min-height:28px}
-.tag{display:inline-block;font-size:.7rem;font-weight:700;color:var(--ink);background:var(--hover);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.hcard .more{display:block;width:100%;margin:0;padding:2px 0;min-height:0;border:0;background:transparent;box-shadow:none;text-align:left;border-radius:6px;font:inherit;font-weight:700;font-size:.9rem;line-height:1.15;color:var(--ink);cursor:pointer}
+.hcard .more:hover{background:var(--hover)}
+.cname .car{font-size:.7em;color:var(--muted);margin-left:3px}
+.tinwrap{position:relative;min-width:0}
+.tdisp{display:none}
 .hcard .tin{font-family:var(--mono);font-weight:700;font-size:.82rem;width:100%;min-width:0;height:34px;min-height:34px;padding:2px 3px;-webkit-appearance:none;appearance:none;display:block}
 .hcard .tin::-webkit-date-and-time-value{text-align:left;margin:0}
 .hcard .tin::-webkit-calendar-picker-indicator{display:none}
@@ -122,17 +122,16 @@ input[type=date],input[type=time],input[type=number],input[type=text],input:not(
   .controls{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:6px}
   .controls button{min-height:44px;padding:6px 2px}
   .card{padding:6px;border-radius:14px}
-  .vgrid{--gut:30px;--colw:0px}
+  .vgrid{--gut:28px;--colw:0px}
   .hdr,.hrow{gap:3px}
   .win{padding:4px 3px}
-  .hcard{padding:4px 3px 5px;gap:2px;border-radius:8px}
-  .cname{font-size:.78rem}
-  .hcard .more{width:24px;min-height:24px;font-size:.95rem;border-radius:7px}
-  .sub{min-height:24px;gap:2px}
-  .tag{font-size:.6rem;padding:0 5px}
-  .hcard .tin{font-size:.7rem;height:30px;min-height:30px;padding:0 2px;letter-spacing:-.02em}
-  .cmeta{font-size:.66rem}
-  .gcell{font-size:.66rem}
+  .hcard{padding:4px 3px 5px;gap:3px;border-radius:8px}
+  .hcard .more{font-size:.78rem}
+  .tinwrap{height:30px;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
+  .tdisp{display:flex;align-items:center;justify-content:center;height:100%;font-family:var(--mono);font-weight:700;font-size:.74rem;white-space:nowrap}
+  .hcard .tin{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;opacity:0;font-size:16px}
+  .cmeta{font-size:.64rem}
+  .gcell{font-size:.62rem}
   .cell{gap:3px;border-radius:6px}
   .cell .h{font-size:.95rem}
   .cell .s{font-size:.7rem}
@@ -323,16 +322,16 @@ function buildGrid(){
   state.cities.forEach(function(name,i){
     var c=city(i);
     var card=document.createElement('div'); card.className='hcard';
-    card.innerHTML='<div class="top"><span class="cname"></span></div><div class="sub"></div><input type="time" class="tin" step="60"><span class="cmeta"></span>';
-    card.querySelector('.cname').textContent=name;
-    if(i===0){var t=document.createElement('span');t.className='tag';t.textContent='Home';card.querySelector('.sub').appendChild(t)}
-    var more=document.createElement('button'); more.type='button'; more.className='more'; more.id='more-'+i; more.textContent='\u22ef';
-    more.setAttribute('aria-label','Options for '+name); more.setAttribute('aria-haspopup','menu'); more.setAttribute('aria-expanded','false');
-    more.addEventListener('click',function(){openMenu(i,more)}); card.querySelector('.sub').appendChild(more);
+    card.innerHTML='<button type="button" class="more cname"></button><div class="tinwrap"><span class="tdisp"></span><input type="time" class="tin" step="60"></div><span class="cmeta"></span>';
+    var more=card.querySelector('.more'); more.id='more-'+i;
+    more.appendChild(document.createTextNode((i===0?'\u2302 ':'')+name));
+    var car=document.createElement('span'); car.className='car'; car.textContent='\u25be'; more.appendChild(car);
+    more.setAttribute('aria-label',(i===0?'Home city ':'')+name+'. Options'); more.setAttribute('aria-haspopup','menu'); more.setAttribute('aria-expanded','false');
+    more.addEventListener('click',function(){openMenu(i,more)});
     var tin=card.querySelector('.tin'); tin.id='t-'+i; tin.setAttribute('aria-label','Time in '+name);
     tin.addEventListener('input',function(){setCityTime(i,tin.value)});
     hdr.appendChild(card);
-    cols.push({c:c,tin:tin,meta:card.querySelector('.cmeta')});
+    cols.push({c:c,tin:tin,disp:card.querySelector('.tdisp'),meta:card.querySelector('.cmeta')});
   });
   for(var k=0;k<NR;k++){
     var row=document.createElement('div'); row.className='hrow'; row.dataset.k=k;
@@ -364,6 +363,7 @@ function paint(){
     var L=local(r.c,state.instant);
     var tv=pad(Math.floor(Math.round(L.min)%1440/60))+':'+pad(Math.round(L.min)%60);
     if(document.activeElement!==r.tin&&r.tin.value!==tv)r.tin.value=tv;
+    r.disp.textContent=fmtMin(L.min);
     var rel=L.dayNum-home.dayNum;
     r.meta.innerHTML=''; var b1=document.createElement('b'); b1.textContent=fmtDate(L.lt); r.meta.appendChild(b1);
     if(i>0){var b2=document.createElement('b'); b2.textContent=fmtDiff(L.off-home.off); r.meta.appendChild(b2);}
